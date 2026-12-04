@@ -1,0 +1,11 @@
+fastapi>=0.110             # web framework
+uvicorn[standard]>=0.29    # server that runs FastAPI
+pydantic>=2.6              # data validation (our "contract")
+pydantic-settings>=2.2     # reads config from the .env file
+sqlalchemy>=2.0            # ORM: Python classes <-> database tables
+alembic>=1.13              # database migrations
+psycopg2-binary>=2.9       # PostgreSQL driver
+pgvector>=0.2.5            # vector column type for SQLAlchemy
+celery[redis]>=5.3         # background jobs (used from Day 3)
+pytest>=8.0                # test runner
+httpx>=0.27                # needed by FastAPI's TestClient
