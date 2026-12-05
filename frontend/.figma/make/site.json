@@ -1,0 +1,10 @@
+{
+  "description": "Investigate media coverage by submitting articles, URLs, or media to compare claims, evidence, framing, and omissions across sources.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

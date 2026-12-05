@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --color-graphite: #111827;
+  --color-panel: #1E293B;
+  --color-canvas: #F8FAFC;
+  --color-evidence: #38BDF8;
+  --color-insight: #D6A85F;
+  --color-white: #F8FAFC;
+  --color-slate-50: #111827;
+  --color-slate-100: #111827;
+  --color-slate-200: #F8FAFC;
+  --color-slate-300: #F8FAFC;
+  --color-slate-400: #38BDF8;
+  --color-slate-500: #D6A85F;
+  --color-slate-600: #F8FAFC;
+  --color-slate-700: #F8FAFC;
+  --color-slate-800: #1E293B;
+  --color-slate-900: #F8FAFC;
+  --color-sky-50: #111827;
+  --color-sky-100: #111827;
+  --color-sky-300: #38BDF8;
+  --color-sky-400: #38BDF8;
+  --color-sky-500: #38BDF8;
+  --color-sky-900: #38BDF8;
+  --color-amber-50: #111827;
+  --color-amber-100: #D6A85F;
+  --color-amber-200: #D6A85F;
+  --color-amber-950: #D6A85F;
+  --color-indigo-200: #F8FAFC;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-graphite);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
