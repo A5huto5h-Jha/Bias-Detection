@@ -15,6 +15,7 @@ from backend.ingestion.errors import (
     UnsafeUrlError,
     UnsupportedContentTypeError,
     UpstreamHttpError,
+    UpstreamTimeoutError,
 )
 
 
@@ -227,48 +228,53 @@ class SafeAsyncFetcher:
                 await self.robots_cache.check_allowed(current_url, client)
 
                 # Step 2: Stream response taaki download beech mein hi roka ja sake agar size 5 MB cross kare
-                async with client.stream("GET", current_url, follow_redirects=False) as resp:
-                    # Agar server 301/302 redirect bheje toh naye Location URL par agle loop mein jao
-                    if resp.status_code in {301, 302, 303, 307, 308}:
-                        location = resp.headers.get("location")
-                        if not location:
+                try:
+                    async with client.stream("GET", current_url, follow_redirects=False) as resp:
+                        # Agar server 301/302 redirect bheje toh naye Location URL par agle loop mein jao
+                        if resp.status_code in {301, 302, 303, 307, 308}:
+                            location = resp.headers.get("location")
+                            if not location:
+                                raise UpstreamHttpError(current_url, resp.status_code)
+                            if hop >= self.max_redirects:
+                                raise TooManyRedirectsError(url, self.max_redirects)
+                            redirect_chain.append(current_url)
+                            # Relative redirect (e.g. '/new-path') ko full URL mein badlo
+                            current_url = urljoin(current_url, location)
+                            continue
+
+                        # Agar 4xx ya 5xx error aaye toh typed UpstreamHttpError raise karo
+                        if resp.status_code >= 400:
                             raise UpstreamHttpError(current_url, resp.status_code)
-                        if hop >= self.max_redirects:
-                            raise TooManyRedirectsError(url, self.max_redirects)
-                        redirect_chain.append(current_url)
-                        # Relative redirect (e.g. '/new-path') ko full URL mein badlo
-                        current_url = urljoin(current_url, location)
-                        continue
 
-                    # Agar 4xx ya 5xx error aaye toh typed UpstreamHttpError raise karo
-                    if resp.status_code >= 400:
-                        raise UpstreamHttpError(current_url, resp.status_code)
+                        # Content-Type check karo: PDF ya image file ko HTML ki tarah mat padho
+                        content_type = resp.headers.get("content-type", "").split(";")[0].strip().lower()
+                        if content_type and not any(content_type.startswith(ct) for ct in ALLOWED_CONTENT_TYPES):
+                            raise UnsupportedContentTypeError(current_url, content_type)
 
-                    # Content-Type check karo: PDF ya image file ko HTML ki tarah mat padho
-                    content_type = resp.headers.get("content-type", "").split(";")[0].strip().lower()
-                    if content_type and not any(content_type.startswith(ct) for ct in ALLOWED_CONTENT_TYPES):
-                        raise UnsupportedContentTypeError(current_url, content_type)
+                        # Chunk-by-chunk bytes padho aur 5 MB limit cross hote hi connection band karo
+                        chunks: list[bytes] = []
+                        total_bytes = 0
+                        async for chunk in resp.aiter_bytes():
+                            total_bytes += len(chunk)
+                            if total_bytes > self.max_bytes:
+                                raise ResponseTooLargeError(current_url, self.max_bytes)
+                            chunks.append(chunk)
 
-                    # Chunk-by-chunk bytes padho aur 5 MB limit cross hote hi connection band karo
-                    chunks: list[bytes] = []
-                    total_bytes = 0
-                    async for chunk in resp.aiter_bytes():
-                        total_bytes += len(chunk)
-                        if total_bytes > self.max_bytes:
-                            raise ResponseTooLargeError(current_url, self.max_bytes)
-                        chunks.append(chunk)
+                        encoding = resp.encoding or "utf-8"
+                        html = b"".join(chunks).decode(encoding, errors="replace")
 
-                    encoding = resp.encoding or "utf-8"
-                    html = b"".join(chunks).decode(encoding, errors="replace")
-
-                    return FetchResult(
-                        requested_url=url,
-                        final_url=current_url,
-                        status_code=resp.status_code,
-                        content_type=content_type or "text/html",
-                        html=html,
-                        redirect_chain=redirect_chain,
-                    )
+                        return FetchResult(
+                            requested_url=url,
+                            final_url=current_url,
+                            status_code=resp.status_code,
+                            content_type=content_type or "text/html",
+                            html=html,
+                            redirect_chain=redirect_chain,
+                        )
+                except httpx.TimeoutException as exc:
+                    raise UpstreamTimeoutError(current_url, exc.__class__.__name__) from exc
+                except httpx.HTTPError as exc:
+                    raise UpstreamTimeoutError(current_url, str(exc) or exc.__class__.__name__) from exc
 
             raise TooManyRedirectsError(url, self.max_redirects)
         finally:

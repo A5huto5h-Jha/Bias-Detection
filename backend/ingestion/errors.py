@@ -65,3 +65,13 @@ class PaywallDetectedError(IngestionError):
             user_message="This article appears to be behind a paywall. Only the publicly visible preview was analyzed.",
             status_code=206,
         )
+
+
+# 7. Network timeout ya transport error aane par
+class UpstreamTimeoutError(IngestionError):
+    def __init__(self, url: str, detail: str = ""):
+        super().__init__(
+            f"Timed out or failed connecting to {url}: {detail or 'request timed out'}",
+            user_message="The source website took too long to respond or closed the connection.",
+            status_code=504,
+        )

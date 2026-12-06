@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -9,9 +10,11 @@ import trafilatura
 from bs4 import BeautifulSoup
 
 from backend.api.schemas.contracts import CanonicalEvidence, Modality
-from backend.ingestion.errors import PaywallDetectedError
+from backend.ingestion.errors import PaywallDetectedError, UnsafeUrlError
 from backend.ingestion.fetcher import SafeAsyncFetcher
 from backend.ingestion.metadata import ExtractedMetadata, extract_metadata
+
+logger = logging.getLogger("framinglens.article")
 
 # Agar static HTTPX se 350 characters se kam text nikle, tabhi Playwright fallback chalega
 MIN_STATIC_TEXT_CHARS = 350
@@ -26,7 +29,16 @@ CONSENT_SELECTORS = (
     "[class*='gdpr' i]",
     "[id*='onetrust' i]",
     "[class*='onetrust' i]",
+    "[id*='CybotCookiebot' i]",
+    "[id*='didomi' i]",
+    "[class*='didomi' i]",
+    "[id*='sp_message' i]",
+    "[class*='sp_message' i]",
+    "[class*='fc-consent' i]",
+    "[id*='truste' i]",
+    "[class*='privacy-banner' i]",
     "[aria-label*='cookie' i]",
+    "[aria-label*='consent' i]",
 )
 
 # Paywall phrases — sirf detect karke 'partial' mark karte hain, kabhi bypass nahi karte
@@ -156,14 +168,24 @@ async def extract_article(
 
     # Fallback rule: sirf tab Playwright renderer chalao jab static extraction se bahut kam text mila ho
     if len(text) < MIN_STATIC_TEXT_CHARS and headless_renderer is not None:
-        rendered_html = await headless_renderer(fetch_res.final_url)
-        rendered_text, rendered_meta = extract_with_trafilatura(rendered_html, fetch_res.final_url)
-        # Agar rendered HTML se zyada text mila toh usko adopt karo aur path 'rendered' record karo
-        if len(rendered_text) > len(text):
-            html = rendered_html
-            text = rendered_text
-            traf_meta = rendered_meta
-            extraction_path = "rendered"
+        try:
+            rendered_html = await headless_renderer(fetch_res.final_url)
+            rendered_text, rendered_meta = extract_with_trafilatura(rendered_html, fetch_res.final_url)
+            # Agar rendered HTML se zyada text mila toh usko adopt karo aur path 'rendered' record karo
+            if len(rendered_text) > len(text):
+                html = rendered_html
+                text = rendered_text
+                traf_meta = rendered_meta
+                extraction_path = "rendered"
+        except UnsafeUrlError:
+            raise
+        except Exception as exc:
+            logger.warning(
+                "headless_fallback_failed",
+                extra={"url": fetch_res.final_url, "reason": str(exc)},
+            )
+            if not text:
+                raise
 
     is_paywalled = detect_paywall(html, text)
     if is_paywalled and raise_on_paywall:
