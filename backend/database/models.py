@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime, timezone
 from pgvector.sqlalchemy import Vector  # Native PostgreSQL vector column type for semantic search
 from sqlalchemy import (
@@ -233,3 +233,17 @@ class RetrievalRun(Base):
     filtered_out_count: Mapped[int] = mapped_column(Integer, default=0)  # Counts unregistered domains dropped
     raw_results: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class ClaimEvidenceLink(Base):
+    __tablename__ = "claim_evidence_links"
+    __table_args__ = (UniqueConstraint("claim_id", "evidence_id", name="uq_claim_evidence_link"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    claim_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("claims.id", ondelete="CASCADE"), nullable=False, index=True)
+    evidence_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("evidence.id", ondelete="CASCADE"), nullable=False, index=True)
+    stance: Mapped[str] = mapped_column(String(32), nullable=False)
+    entailment_prob: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    contradiction_prob: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    neutral_prob: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    used_llm_second_stage: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
