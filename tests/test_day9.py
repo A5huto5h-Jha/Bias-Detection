@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -33,7 +33,7 @@ async def test_day9_end_to_end_historical_profiling_and_topic_conditioned_compar
                         "domain": f"metrowire-{tag}.org",
                         "url": f"https://metrowire-{tag}.org/econ-{i}",
                         "title": f"Central Bank Liquidity Review {i}",
-                        "content": f'"GDP grew four percent in quarter {i}," said Minister Rao. "Inflation eased," stated Director Mehta.',
+                        "content": f'"GDP grew four percent in quarter {i} ({tag})," said Minister Rao. "Inflation eased," stated Director Mehta.',
                         "published_at": ref_now - timedelta(days=i),
                         "event_title": f"Event {topic}",
                     }
@@ -46,7 +46,7 @@ async def test_day9_end_to_end_historical_profiling_and_topic_conditioned_compar
                         "domain": f"civicledger-{tag}.org",
                         "url": f"https://civicledger-{tag}.org/econ-{i}",
                         "title": f"Reckless Fiscal Scheme Sparks Crisis {i}",
-                        "content": f'Critics slammed the reckless scheme as a catastrophic scandal in report {i}. "Deficits soared," claimed Senator Vance.',
+                        "content": f'Critics slammed the reckless scheme as a catastrophic scandal in report {i} ({tag}). "Deficits soared," claimed Senator Vance.',
                         "published_at": ref_now - timedelta(days=i),
                         "event_title": f"Event {topic}",
                     }
@@ -59,7 +59,7 @@ async def test_day9_end_to_end_historical_profiling_and_topic_conditioned_compar
                         "domain": f"metrowire-{tag}.org",
                         "url": f"https://metrowire-{tag}.org/clim-{i}",
                         "title": f"Alarming Emissions Surge Fuels Chaos {i}",
-                        "content": f'Campaigners blasted the catastrophic betrayal on emissions target {i}. Officials allegedly hid data.',
+                        "content": f'Campaigners blasted the catastrophic betrayal on emissions target {i} ({tag}). Officials allegedly hid data.',
                         "published_at": ref_now - timedelta(days=i),
                         "event_title": f"Event {topic}",
                     }
@@ -85,7 +85,7 @@ async def test_day9_end_to_end_historical_profiling_and_topic_conditioned_compar
                         "domain": f"metrowire-{tag}.org",
                         "url": f"https://metrowire-{tag}.org/health-{i}",
                         "title": f"Hospital Staffing Update {i}",
-                        "content": f'"Clinic hours expanded," noted Director Sen in update {i}.',
+                        "content": f'"Clinic hours expanded," noted Director Sen in update {i} ({tag}).',
                         "published_at": ref_now - timedelta(days=i),
                         "event_title": f"Event {topic}",
                     }
